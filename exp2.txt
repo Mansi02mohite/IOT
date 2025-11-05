@@ -1,0 +1,77 @@
+#include <ESP8266WiFi.h>
+#include <DHT.h>
+
+
+// WiFi credentials
+const char* ssid = "Redmi Note 10S";
+const char* password = "1345678";
+
+
+// ThingSpeak settings
+const char* server = "api.thingspeak.com";
+String apiKey = "API Code"; // Replace with your ThingSpeak API key
+
+
+// DHT sensor settings
+#define DHTPIN D1       // GPIO2
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+
+
+WiFiClient client;
+
+
+void setup() {
+  Serial.begin(115200);
+  delay(10);
+ 
+  dht.begin();
+  WiFi.begin(ssid, password);
+  Serial.print("Connecting to WiFi...");
+ 
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(1000);
+    Serial.print(".");
+  }
+ 
+  Serial.println("");
+  Serial.println("WiFi connected");
+  Serial.println("IP address: ");
+  Serial.println(WiFi.localIP());
+}
+
+
+void loop() {
+  float humidity = dht.readHumidity();
+  float temperature = dht.readTemperature(); // Celsius
+
+
+  if (isnan(humidity) || isnan(temperature)) {
+    Serial.println("Failed to read from DHT sensor!");
+    return;
+  }
+
+
+  if (client.connect(server, 80)) {
+    String url = "/update?api_key=" + apiKey + "&field1=" + String(temperature) + "&field2=" + String(humidity);
+
+
+    client.print(String("GET ") + url + " HTTP/1.1\r\n" +
+                 "Host: " + server + "\r\n" +
+                 "Connection: close\r\n\r\n");
+    Serial.println("Data sent to ThingSpeak:");
+    Serial.println("Temperature: " + String(temperature));
+    Serial.println("Humidity: " + String(humidity));
+  } else {
+    Serial.println("Connection to ThingSpeak failed.");
+  }
+
+
+  client.stop();
+  delay(20000); // ThingSpeak allows updates every 15 sec (min)
+}
+
+
+/**
+*In this experiment, the DHT11 sensor was successfully interfaced with the NodeMCU (ESP8266) to measure temperature and humidity and transmit the data to the ThingSpeak cloud platform. The system enabled real-time monitoring and visualization of environmental parameters through graphical representation on the dashboard. This experiment demonstrated the practical use of IoT concepts such as cloud connectivity, API integration, and data analytics for remote environmental monitoring applications.
+*/

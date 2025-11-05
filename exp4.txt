@@ -1,0 +1,54 @@
+#define BLYNK_TEMPLATE_ID "TMPL6VBLuCEvd"
+#define BLYNK_TEMPLATE_NAME "DHT Monitor"
+#define BLYNK_AUTH_TOKEN "thSwqzWm-PSl2rC1nT7xu87gtNjO1_IT"
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+#include <DHT.h>
+
+char auth[] = BLYNK_AUTH_TOKEN;
+char ssid[] = "Hrishh";
+char pass[] = "simplyhpp123";
+
+#define DHTPIN D4 // DHT11 data pin connected to D4
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+BlynkTimer timer;
+
+// Function to send sensor data
+void sendSensorData() {
+float h = dht.readHumidity();
+float t = dht.readTemperature();
+
+if (isnan(h) || isnan(t)) {
+Serial.println("Failed to read from DHT sensor!");
+return;
+}
+
+Blynk.virtualWrite(V0, t); // Send temperature
+Blynk.virtualWrite(V1, h); // Send humidity
+
+Serial.print("Temperature: ");
+Serial.print(t);
+Serial.print(" °C | Humidity: ");
+Serial.print(h);
+
+Serial.println(" %");
+}
+
+void setup() {
+Serial.begin(9600);
+Blynk.begin(auth, ssid, pass);
+dht.begin();
+timer.setInterval(2000L, sendSensorData); // Every 2 seconds
+}
+
+void loop() {
+Blynk.run();
+timer.run();
+}
+
+
+/**
+In this experiment, the DHT11 sensor was successfully interfaced with the NodeMCU (ESP8266) and monitored using the Blynk IoT platform. The setup enabled real-time visualization of temperature and humidity data on the Blynk mobile dashboard through virtual pins. This experiment demonstrated the seamless integration of IoT hardware and cloud-based applications, highlighting how Blynk simplifies remote monitoring and control for smart environment systems.
+*/

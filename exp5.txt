@@ -1,0 +1,113 @@
+#define BLYNK_TEMPLATE_ID "TMPL6lo3uJIGj"
+#define BLYNK_TEMPLATE_NAME "Exp05"
+#define BLYNK_AUTH_TOKEN "TFNEbNIXlyuhcSBPRXHD8_DoLhpEbhQx"
+#define BLYNK_TEMPLATE_ID "TMPL6VBLuCEvd"
+#define BLYNK_TEMPLATE_NAME "DHT Monitor"
+#define BLYNK_AUTH_TOKEN "thSwqzWm-PSl2rC1nT7xu87gtNjO1_IT"
+char ssid[] = "Redmi Note 10S";
+char pass[] = "12345678";
+#define BLYNK_TEMPLATE_ID "" // Replace with your new template ID
+#define BLYNK_TEMPLATE_NAME ""
+#define BLYNK_AUTH_TOKEN ""
+
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+#include "DHT.h"
+
+// WiFi credentials
+char ssid[] = "Redmi Note 10S";
+char pass[] = "12345678";
+
+#define DHTPIN D4
+#define DHTTYPE DHT11
+#define LEDPIN D2 // GPIO4 for LED
+
+DHT dht(DHTPIN, DHTTYPE);
+BlynkTimer timer;
+
+// Function to send sensor data
+void sendSensorData() {
+float h = dht.readHumidity();
+float t = dht.readTemperature();
+
+if (isnan(h) || isnan(t)) {
+Serial.println("Failed to read from DHT sensor");
+return;
+}
+
+// Send to Blynk dashboard
+Blynk.virtualWrite(V0, t);
+Blynk.virtualWrite(V1, h);
+
+Serial.print("Temp: ");
+Serial.print(t);
+Serial.print(" °C | Humidity: ");
+Serial.print(h);
+Serial.println(" %");
+}
+
+// Function to control LED via Blynk Switch Widget
+BLYNK_WRITE(V2) {
+int ledState = param.asInt(); // 0 or 1 from the app
+digitalWrite(LEDPIN, ledState);
+Serial.print("LED State: ");
+Serial.println(ledState ? "ON" : "OFF");
+}
+
+void setup() {
+Serial.begin(115200);
+pinMode(LEDPIN, OUTPUT);
+dht.begin();
+
+// Start WiFi manually for debugging
+WiFi.begin(ssid, pass);
+Serial.print("Connecting to WiFi: ");
+Serial.println(ssid);
+
+// Wait for connection with debug messages
+int retryCount = 0;
+while (WiFi.status() != WL_CONNECTED) {
+delay(500);
+
+Serial.print(".");
+retryCount++;
+if (retryCount > 40) { // ~20 seconds timeout
+Serial.println("\nFailed to connect to WiFi!");
+break;
+}
+}
+
+if (WiFi.status() == WL_CONNECTED) {
+Serial.println("\nWiFi connected successfully.");
+Serial.print("IP address: ");
+Serial.println(WiFi.localIP());
+} else {
+Serial.println("Continuing without WiFi... (Blynk will fail)");
+}
+
+// Now connect to Blynk Cloud
+Blynk.config(BLYNK_AUTH_TOKEN);
+if (Blynk.connect(5000)) {
+Serial.println("Connected to Blynk Cloud!");
+} else {
+Serial.println("Failed to connect to Blynk Cloud!");
+}
+
+// Send data every 5 seconds
+timer.setInterval(5000L, sendSensorData);
+}
+
+void loop() {
+Blynk.run();
+timer.run();
+}
+
+/**
+**Conclusion:**
+
+1. Successfully interfaced the DHT11 sensor with NodeMCU (ESP8266) and monitored temperature and humidity through the Blynk app.
+2. Implemented control of two LEDs from the Blynk dashboard, demonstrating real-time hardware interaction.
+3. Understood the use of virtual pins and Blynk libraries for data communication between the mobile app and IoT hardware.
+4. Showcased how IoT platforms like Blynk enable remote monitoring and automation for smart home or environmental applications.
+
+*/

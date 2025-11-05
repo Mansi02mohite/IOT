@@ -1,0 +1,64 @@
+#include <ESP8266WiFi.h>
+#include <WiFiClientSecure.h>
+#include "DHT.h"
+#include <base64.h>
+// Wi-Fi credentials
+const char* ssid = "Redmi Note 10S";
+const char* password = "12345678";
+// Twilio credentials
+const char* accountSid = "";
+const char* authToken = "";
+const char* twilioNumber = "+14788183490"; // Your Twilio phone number
+const char* recipientNumber = "+917304838801"; // Your mobile number
+// DHT11 setup
+#define DHTPIN D1
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+// Twilio API endpoint
+const char* host = "api.twilio.com";
+const int httpsPort = 443;
+WiFiClientSecure client;
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  Serial.print("Connecting to WiFi");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nConnected to WiFi");
+  client.setInsecure(); // Skip SSL certificate check for simplicity
+}
+void loop() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+  if (isnan(h) || isnan(t)) {
+    Serial.println("Failed to read from DHT sensor!");
+    return;
+  }
+  String message = "Temp: " + String(t) + " C, Humidity: " + String(h) + " %";
+  if (!client.connect(host, httpsPort)) {
+    Serial.println("Connection failed");
+    return;
+  }
+  String auth = String(accountSid) + ":" + String(authToken);
+  String authBase64 = base64::encode((uint8_t*)auth.c_str(), auth.length());
+  String postData = "To=" + String(recipientNumber) + "&From=" + String(twilioNumber) + "&Body=" + message;
+  String request =
+    "POST /2010-04-01/Accounts/" + String(accountSid) + "/Messages.json HTTP/1.1\r\n" +
+    "Host: " + host + "\r\n" +
+    "Authorization: Basic " + authBase64 + "\r\n" +
+    "Content-Type: application/x-www-form-urlencoded\r\n" +
+    "Content-Length: " + String(postData.length()) + "\r\n\r\n" +
+    postData + "\r\n";
+  client.print(request);
+  Serial.println("SMS Sent: " + message);
+  // Wait 1 minute before next SMS
+  delay(60000);
+}
+
+
+/**
+In this experiment, the DHT11 sensor was successfully interfaced with the NodeMCU (ESP8266) to measure temperature and humidity and transmit the data via SMS using the Twilio API. The system demonstrated real-time monitoring and alert generation without the need for manual intervention. This experiment highlights how IoT devices can be integrated with cloud communication platforms like Twilio to enable instant, remote notifications for smart and automated monitoring applications.
+*/
